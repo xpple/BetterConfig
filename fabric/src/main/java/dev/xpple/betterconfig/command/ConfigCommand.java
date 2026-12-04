@@ -8,9 +8,10 @@ import com.mojang.brigadier.tree.LiteralCommandNode;
 import dev.xpple.betterconfig.impl.AbstractBetterConfigImpl;
 import dev.xpple.betterconfig.impl.ModConfigImpl;
 import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.permissions.Permissions;
 
 import java.util.Map;
 import java.util.Set;
@@ -31,7 +32,7 @@ public class ConfigCommand extends AbstractConfigCommand<CommandSourceStack, Com
                 .filter(modConfig -> modConfig.getSide().isOnServer())
                 .map(modConfig -> (ModConfigImpl<CommandSourceStack, CommandBuildContext, Component>) modConfig)
                 .toList(),
-            buildContext).requires(source -> source.permissions().hasPermission(Permissions.COMMANDS_OWNER)));
+            buildContext, true).requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_OWNERS)));
         for (ModConfigImpl<?, ?, ?> modConfig : modConfigs.values()) {
             Set<String> commandAliases = modConfig.getCommandAliases();
             CommandNode<CommandSourceStack> modCommand = command.getChild(modConfig.getModId());

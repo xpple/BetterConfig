@@ -15,8 +15,6 @@ import java.util.Collection;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-import static com.mojang.brigadier.arguments.StringArgumentType.*;
-
 public abstract class AbstractConfigCommand<S, C, P>  {
 
     private final String rootLiteral;
@@ -25,13 +23,23 @@ public abstract class AbstractConfigCommand<S, C, P>  {
         this.rootLiteral = rootLiteral;
     }
 
-    protected final LiteralArgumentBuilder<S> create(Collection<? extends ModConfigImpl<S, C, P>> modConfigs, C buildContext) {
+    protected final LiteralArgumentBuilder<S> create(Collection<? extends ModConfigImpl<S, C, P>> modConfigs, C buildContext, boolean serverSide) {
         LiteralArgumentBuilder<S> root = LiteralArgumentBuilder.literal(this.rootLiteral);
         for (ModConfigImpl<S, C, P> modConfig : modConfigs) {
             LiteralArgumentBuilder<S> identifierLiteral = LiteralArgumentBuilder.literal(modConfig.getModId());
             for (String config : modConfig.getConfigs().keySet()) {
+                LiteralArgumentBuilder<S> configLiteral = LiteralArgumentBuilder.literal(config);
+
                 Predicate<S> condition = modConfig.getConditions().get(config);
-                LiteralArgumentBuilder<S> configLiteral = LiteralArgumentBuilder.<S>literal(config).requires(condition);
+                if (serverSide) {
+                    // server-side conditions can't take the command source as a parameter, so we can pass null
+                    if (!condition.test(null)) {
+                        // don't register the subcommand
+                        continue;
+                    }
+                } else {
+                    configLiteral.requires(condition);
+                }
 
                 configLiteral.then(LiteralArgumentBuilder.<S>literal("get").executes(ctx -> get(ctx.getSource(), modConfig, config)));
                 Config annotation = modConfig.getAnnotations().get(config);
@@ -54,9 +62,9 @@ public abstract class AbstractConfigCommand<S, C, P>  {
                         configLiteral.then(LiteralArgumentBuilder.<S>literal("set").then(subCommand));
                     } else if (type.isEnum()) {
                         //noinspection rawtypes, unchecked
-                        RequiredArgumentBuilder<S, ?> subCommand = RequiredArgumentBuilder.argument("value", string()).suggests(Platform.current.enumSuggestionProvider((Class) type));
+                        RequiredArgumentBuilder<S, ?> subCommand = RequiredArgumentBuilder.argument("value", Platform.current.defaultArgumentType(String.class)).suggests(Platform.current.enumSuggestionProvider((Class) type, serverSide));
                         subCommand.executes(ctx -> {
-                            String value = getString(ctx, "value");
+                            String value = ctx.getArgument("value", String.class);
                             return set(ctx.getSource(), modConfig, config, Arrays.stream(type.getEnumConstants()).filter(c -> ((Enum<?>) c).name().equals(value)).findAny().orElseThrow(() -> Platform.current.invalidEnumException().create(value)));
                         });
                         configLiteral.then(LiteralArgumentBuilder.<S>literal("set").then(subCommand));
@@ -73,9 +81,9 @@ public abstract class AbstractConfigCommand<S, C, P>  {
                         configLiteral.then(LiteralArgumentBuilder.<S>literal("add").then(subCommand));
                     } else if (type.isEnum()) {
                         // noinspection rawtypes, unchecked
-                        RequiredArgumentBuilder<S, ?> subCommand = RequiredArgumentBuilder.argument("value", string()).suggests(Platform.current.enumSuggestionProvider((Class) type));
+                        RequiredArgumentBuilder<S, ?> subCommand = RequiredArgumentBuilder.argument("value", Platform.current.defaultArgumentType(String.class)).suggests(Platform.current.enumSuggestionProvider((Class) type, serverSide));
                         subCommand.executes(ctx -> {
-                            String value = getString(ctx, "value");
+                            String value = ctx.getArgument("value", String.class);
                             return add(ctx.getSource(), modConfig, config, Arrays.stream(type.getEnumConstants()).filter(c -> ((Enum<?>) c).name().equals(value)).findAny().orElseThrow(() -> Platform.current.invalidEnumException().create(value)));
                         });
                         configLiteral.then(LiteralArgumentBuilder.<S>literal("add").then(subCommand));
@@ -94,9 +102,9 @@ public abstract class AbstractConfigCommand<S, C, P>  {
                         getKey = ctx -> ctx.getArgument("key", keyType);
                     } else if (keyType.isEnum()) {
                         //noinspection rawtypes, unchecked
-                        subCommand = RequiredArgumentBuilder.argument("key", string()).suggests(Platform.current.enumSuggestionProvider((Class) keyType));
+                        subCommand = RequiredArgumentBuilder.argument("key", Platform.current.defaultArgumentType(String.class)).suggests(Platform.current.enumSuggestionProvider((Class) keyType, serverSide));
                         getKey = ctx -> {
-                            String value = getString(ctx, "key");
+                            String value = ctx.getArgument("key", String.class);
                             return Arrays.stream(keyType.getEnumConstants()).filter(c -> ((Enum<?>) c).name().equals(value)).findAny().orElseThrow(() -> Platform.current.invalidEnumException().create(value));
                         };
                     } else {
@@ -112,9 +120,9 @@ public abstract class AbstractConfigCommand<S, C, P>  {
                             configLiteral.then(LiteralArgumentBuilder.<S>literal("put").then(subCommand.then(subSubCommand)));
                         } else if (valueType.isEnum()) {
                             //noinspection rawtypes, unchecked
-                            RequiredArgumentBuilder<S, ?> subSubCommand = RequiredArgumentBuilder.argument("value", string()).suggests(Platform.current.enumSuggestionProvider((Class) valueType));
+                            RequiredArgumentBuilder<S, ?> subSubCommand = RequiredArgumentBuilder.argument("value", Platform.current.defaultArgumentType(String.class)).suggests(Platform.current.enumSuggestionProvider((Class) valueType, serverSide));
                             subCommand.executes(ctx -> {
-                                String value = getString(ctx, "value");
+                                String value = ctx.getArgument("value", String.class);
                                 return put(ctx.getSource(), modConfig, config, getKey.apply(ctx), Arrays.stream(valueType.getEnumConstants()).filter(c -> ((Enum<?>) c).name().equals(value)).findAny().orElseThrow(() -> Platform.current.invalidEnumException().create(value)));
                             });
                             configLiteral.then(LiteralArgumentBuilder.<S>literal("put").then(subCommand.then(subSubCommand)));
@@ -132,9 +140,9 @@ public abstract class AbstractConfigCommand<S, C, P>  {
                         configLiteral.then(LiteralArgumentBuilder.<S>literal("remove").then(subCommand));
                     } else if (type.isEnum()) {
                         //noinspection rawtypes, unchecked
-                        RequiredArgumentBuilder<S, ?> subCommand = RequiredArgumentBuilder.argument("value", string()).suggests(Platform.current.enumSuggestionProvider((Class) type));
+                        RequiredArgumentBuilder<S, ?> subCommand = RequiredArgumentBuilder.argument("value", Platform.current.defaultArgumentType(String.class)).suggests(Platform.current.enumSuggestionProvider((Class) type, serverSide));
                         subCommand.executes(ctx -> {
-                            String value = getString(ctx, "value");
+                            String value = ctx.getArgument("value", String.class);
                             return remove(ctx.getSource(), modConfig, config, Arrays.stream(type.getEnumConstants()).filter(c -> ((Enum<?>) c).name().equals(value)).findAny().orElseThrow(() -> Platform.current.invalidEnumException().create(value)));
                         });
                         configLiteral.then(LiteralArgumentBuilder.<S>literal("remove").then(subCommand));

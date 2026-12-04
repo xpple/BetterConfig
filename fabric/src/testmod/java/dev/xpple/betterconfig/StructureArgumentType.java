@@ -6,8 +6,8 @@ import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import dev.xpple.betterconfig.util.WrappedArgumentType;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.IdentifierArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -38,6 +38,6 @@ public class StructureArgumentType extends WrappedArgumentType.Converted<Structu
 
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-        return SharedSuggestionProvider.suggestResource(BuiltInRegistries.STRUCTURE_TYPE.keySet(), builder);
+        return SuggestionContext.suggestResource(BuiltInRegistries.STRUCTURE_TYPE.keySet(), builder);
     }
 }

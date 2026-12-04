@@ -2,10 +2,10 @@ package dev.xpple.betterconfig;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.xpple.betterconfig.api.Config;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.commands.CommandSourceStack;
-import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.commands.arguments.blocks.BlockInput;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentUtils;
@@ -74,8 +74,8 @@ public class Configs {
 
     @Config(condition = "isServer")
     public static boolean exampleServerOnlyConfig = true;
-    public static boolean isServer(SharedSuggestionProvider source) {
-        return source instanceof CommandSourceStack;
+    public static boolean isServer() {
+        return FabricLoader.getInstance().getEnvironmentType() == EnvType.SERVER;
     }
 
     @Config(setter = @Config.Setter("privateSetter"))
@@ -115,7 +115,7 @@ public class Configs {
             })
             .toList(), Component.literal(", ")));
     }
-    private static boolean isClient(SharedSuggestionProvider source) {
-        return !(source instanceof CommandSourceStack);
+    private static boolean isClient() {
+        return FabricLoader.getInstance().getEnvironmentType() == EnvType.CLIENT;
     }
 }

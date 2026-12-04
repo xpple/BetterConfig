@@ -30,6 +30,7 @@
       "environment": "client"
     }
   ],
+  "accessWidener": "betterconfig.ct",
   "depends": {
     "fabricloader": ">=${fabric_loader_version}",
     "minecraft": "${minecraft_dependency}",

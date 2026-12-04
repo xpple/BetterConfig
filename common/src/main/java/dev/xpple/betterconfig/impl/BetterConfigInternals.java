@@ -165,7 +165,7 @@ public class BetterConfigInternals {
 
     private static void initCondition(ModConfigImpl<?, ?, ?> modConfig, String condition, String fieldName) {
         if (condition.isEmpty()) {
-            modConfig.getConditions().put(fieldName, source -> true);
+            modConfig.getConditions().put(fieldName, Platform.current.defaultCommandRequirement());
             return;
         }
         Method predicateMethod;
@@ -174,6 +174,9 @@ public class BetterConfigInternals {
             predicateMethod = modConfig.getConfigsClass().getDeclaredMethod(condition);
         } catch (ReflectiveOperationException e) {
             hasParameter = true;
+            if (modConfig.getSide().isOnServer()) {
+                throw new AssertionError("Cannot take command source argument for requirement on the server.");
+            }
             try {
                 Class<?> commandSourceClass = Platform.current.getCommandSourceClass();
                 predicateMethod = modConfig.getConfigsClass().getDeclaredMethod(condition, commandSourceClass);
@@ -200,7 +203,7 @@ public class BetterConfigInternals {
                 }
             });
         } else {
-            modConfig.getConditions().put(fieldName, source -> {
+            modConfig.getConditions().put(fieldName, _ -> {
                 try {
                     return (Boolean) predicateMethod_f.invoke(null);
                 } catch (ReflectiveOperationException e) {

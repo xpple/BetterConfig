@@ -31,7 +31,7 @@ public class ConfigCommandClient extends AbstractConfigCommand<FabricClientComma
                 .filter(modConfig -> modConfig.getSide().isOnClient())
                 .map(modConfig -> (ModConfigImpl<FabricClientCommandSource, CommandBuildContext, Component>) modConfig)
                 .toList(),
-            buildContext));
+            buildContext, false));
         for (ModConfigImpl<?, ?, ?> modConfig : modConfigs.values()) {
             Set<String> commandAliases = modConfig.getCommandAliases();
             CommandNode<FabricClientCommandSource> modCommand = command.getChild(modConfig.getModId());

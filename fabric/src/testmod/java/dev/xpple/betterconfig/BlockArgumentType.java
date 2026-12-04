@@ -6,7 +6,7 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.Block;
@@ -26,7 +26,7 @@ class BlockArgumentType implements ArgumentType<Block> {
         return new BlockArgumentType();
     }
 
-    public static Block getBlock(CommandContext<? extends SharedSuggestionProvider> context, String name) {
+    public static Block getBlock(CommandContext<? extends SuggestionContext> context, String name) {
         return context.getArgument(name, Block.class);
     }
 
@@ -44,7 +44,7 @@ class BlockArgumentType implements ArgumentType<Block> {
 
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
-        return SharedSuggestionProvider.suggestResource(BuiltInRegistries.BLOCK.keySet(), builder);
+        return SuggestionContext.suggestResource(BuiltInRegistries.BLOCK.keySet(), builder);
     }
 
     @Override

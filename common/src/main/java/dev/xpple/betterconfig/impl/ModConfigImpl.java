@@ -1,15 +1,8 @@
 package dev.xpple.betterconfig.impl;
 
-import com.google.common.collect.ImmutableMap;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.DoubleArgumentType;
-import com.mojang.brigadier.arguments.FloatArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.LongArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.xpple.betterconfig.BetterConfigCommon;
 import dev.xpple.betterconfig.api.Config;
@@ -37,21 +30,6 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public class ModConfigImpl<S, C, P> implements ModConfig<P> {
-
-    private static final Map<Class<?>, Function<?, ArgumentType<?>>> defaultArguments = ImmutableMap.<Class<?>, Function<?, ArgumentType<?>>>builder()
-        .put(boolean.class, _ -> BoolArgumentType.bool())
-        .put(Boolean.class, _ -> BoolArgumentType.bool())
-        .put(double.class, _ -> DoubleArgumentType.doubleArg())
-        .put(Double.class, _ -> DoubleArgumentType.doubleArg())
-        .put(float.class, _ -> FloatArgumentType.floatArg())
-        .put(Float.class, _ -> FloatArgumentType.floatArg())
-        .put(int.class, _ -> IntegerArgumentType.integer())
-        .put(Integer.class, _ -> IntegerArgumentType.integer())
-        .put(long.class, _ -> LongArgumentType.longArg())
-        .put(Long.class, _ -> LongArgumentType.longArg())
-        .put(String.class, _ -> StringArgumentType.string())
-        .build();
-
     private final Map<String, Field> configs = new HashMap<>();
     private final Map<String, Config> annotations = new HashMap<>();
     private final Map<String, Object> defaults = new HashMap<>();
@@ -148,9 +126,18 @@ public class ModConfigImpl<S, C, P> implements ModConfig<P> {
         return this.globalChangeHook;
     }
 
-    @SuppressWarnings("unchecked")
     public Function<C, ? extends ArgumentType<?>> getArgument(Class<?> type) {
-        return this.arguments.getOrDefault(type, (Function<C, ? extends ArgumentType<?>>) defaultArguments.get(type));
+        var argument = this.arguments.get(type);
+        if (argument != null) {
+            return argument;
+        }
+
+        ArgumentType<?> argumentType = Platform.current.defaultArgumentType(type);
+        if (argumentType != null) {
+            return _ -> argumentType;
+        }
+
+        return null;
     }
 
     @Override

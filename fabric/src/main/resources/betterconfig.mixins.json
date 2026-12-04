@@ -3,10 +3,12 @@
   "package": "dev.xpple.betterconfig.mixin",
   "compatibilityLevel": "JAVA_25",
   "server": [
-    "ArgumentCommandNodeMixin",
-    "RequiredArgumentBuilderAccessor"
+    "SerializableArgumentMixin"
   ],
   "injectors": {
     "defaultRequire": 1
-  }
+  },
+  "mixins": [
+    "RequiredArgumentBuilderMixin"
+  ]
 }
